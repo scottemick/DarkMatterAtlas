@@ -10,9 +10,14 @@ To find large files, choose **All drives** or **Choose folder**, scan the locati
 
 ## Downloads
 
-[Linux ARM64 · v1.0.13](https://github.com/scottemick/DarkMatterAtlas/releases/tag/v1.0.13) · [Windows, macOS and Android · v1.0.12](https://github.com/scottemick/DarkMatterAtlas/releases/tag/v1.0.12)
+[Linux · v1.0.13](https://github.com/scottemick/DarkMatterAtlas/releases/tag/v1.0.13) · [Windows, macOS and Android · v1.0.12](https://github.com/scottemick/DarkMatterAtlas/releases/tag/v1.0.12)
 
-The Linux ARM64 archive includes .NET 11. Extract it on an ARM64 Linux desktop and run `DarkMatterAtlas`. Tested on Ubuntu ARM64.
+Both Linux archives include .NET 11. Use `uname -m` to choose a build, extract it into a new folder and run `DarkMatterAtlas`.
+
+| Linux desktop | Download | Test status |
+| --- | --- | --- |
+| ARM64 (`aarch64`) | [Linux ARM64](https://github.com/scottemick/DarkMatterAtlas/releases/download/v1.0.13/Atlas-Linux-arm64-1.0.13.tar.gz) | Tested on Ubuntu ARM64 |
+| Intel or AMD (`x86_64`) | [Linux x64](https://github.com/scottemick/DarkMatterAtlas/releases/download/v1.0.13/Atlas-Linux-x64-1.0.13.tar.gz) | Package verified, **untested on x64 hardware** |
 
 ## Screenshots
 
