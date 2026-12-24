@@ -12,16 +12,18 @@ To find large files, choose **All drives** or **Choose folder**, scan the locati
 
 <table>
   <tr>
-    <th width="73%">Windows 11</th>
-    <th width="27%">Android</th>
+    <th width="57%">Windows 11</th>
+    <th width="21.5%">Android</th>
+    <th width="21.5%">iPhone</th>
   </tr>
   <tr>
     <td align="center" valign="top"><a href="docs/screenshots/windows-11.png"><img src="docs/screenshots/windows-11.png" width="100%" alt="Windows folder scan with a free space bar and a donut chart showing Wallpaper uses 72% of the scanned folder"></a></td>
     <td align="center" valign="top"><a href="docs/screenshots/android.png"><img src="docs/screenshots/android.png" width="100%" alt="Android storage chart showing DCIM, Download, Movies and Pictures ranked by size"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/iphone.png"><img src="docs/screenshots/iphone.png" width="100%" alt="Atlas on iPhone with options to scan photos and videos, choose a folder or check storage"></a></td>
   </tr>
 </table>
 
-Select a screenshot to see it at full size. These previews show development builds on Windows 11 (v1.0.9) and Android (v1.0.7). Features may differ from the source published here.
+Select a screenshot to see it at full size. These previews show development builds on Windows 11 (v1.0.9), Android (v1.0.7) and iPhone (v1.0.9). Features may differ from the source published here.
 
 ## Explore
 
