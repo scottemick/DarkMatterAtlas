@@ -19,6 +19,70 @@ public sealed class StorageTests : IDisposable
     private Task<StorageItem> Scan(bool ignoreCloud = true) =>
         StorageScanner.ScanAsync(new LocalStorage(root), ignoreCloud);
 
+    // SE 12-24-26 Reproduce the Ubuntu root scan on every test host without touching system files.
+    private Task<StorageItem> ScanLinux(string folder, bool ignoreCloud, params string[] mounts) =>
+        StorageScanner.ScanAsync(new LocalStorage(Path.Combine(root, folder), null,
+            linuxLayout: new LinuxVolumeLayout(root, mounts.Select(m => Path.Combine(root, m)))), ignoreCloud);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LinuxRootOmitsVirtualFilesFromTotalsAndTop100WithoutAMountTable(bool ignoreCloud)
+    {
+        Add("proc/kcore", 900);
+        Add("sys/devices/item", 800);
+        Add("dev/shm/item", 700);
+        Add("run/user/item", 600);
+        Add("home/me/proc/data", 42);
+        Add("process.log", 9);
+        var result = await ScanLinux("", ignoreCloud);
+        Assert.Equal(51, result.Bytes);
+        Assert.Equal(2, result.Files);
+        Assert.Equal(4, result.Skipped);
+        Assert.Throws<IOException>(() => FileActions.RequireComplete(result));
+        var top = FolderReport.Build(result, Listing.Top100, FileFilter.All, true);
+        Assert.Equal(["data", "process.log"], top.Items.Select(i => i.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task LinuxMountsSkipExpandedSnapsAndFileBindsButAllowDirectVolumeScans()
+    {
+        Add("snap/app/42/bin/app", 700);
+        Add("var/lib/snapd/snaps/app.snap", 250);
+        Add("media/My Disk/file", 300);
+        Add("media/My Disk/second/file", 400);
+        Add("etc/bind", 500);
+        Add("etc/bind-other", 10);
+        string[] mounts = ["", "snap/app/42", "media/My Disk/", "media/My Disk/second", "etc/bind"];
+        var result = await ScanLinux("", false, mounts);
+        Assert.Equal(260, result.Bytes);
+        Assert.Equal(3, result.Skipped);
+        Assert.Equal(300, (await ScanLinux("media/My Disk", false, mounts)).Bytes);
+        Assert.Equal(700, (await ScanLinux("snap/app/42", true, mounts)).Bytes);
+        Assert.Equal(700, (await ScanLinux("media", true)).Bytes);
+    }
+
+    [Theory]
+    [InlineData("proc")]
+    [InlineData("proc/1")]
+    [InlineData("dev/shm")]
+    [InlineData("sys/kernel")]
+    public async Task LinuxDirectVirtualScansAreRejected(string folder)
+    {
+        Add(folder + "/entry");
+        var error = await Assert.ThrowsAsync<IOException>(() => ScanLinux(folder, false));
+        Assert.Contains("virtual files", error.Message);
+    }
+
+    [Fact]
+    public async Task LinuxNativeScanRejectsProc()
+    {
+        if (!OperatingSystem.IsLinux() || OperatingSystem.IsAndroid()) return;
+        var error = await Assert.ThrowsAsync<IOException>(() =>
+            StorageScanner.ScanAsync(new LocalStorage("/proc/self"), false));
+        Assert.Contains("virtual files", error.Message);
+    }
+
     // SE 12-24-26 Model both paths on a temporary volume so the Mac regressions also run on Windows.
     private const string Data = "System/Volumes/Data";
     private static readonly string[] Firmlinks = ["/Users\tUsers", "/Applications\tApplications",

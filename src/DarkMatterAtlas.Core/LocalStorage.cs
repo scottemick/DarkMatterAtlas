@@ -11,13 +11,16 @@ public sealed class LocalStorage : IStorage
 
     private readonly string root;
     private readonly Lazy<MacVolumeLayout>? macLayout;
+    private readonly LinuxVolumeLayout? linuxLayout;
 
     public LocalStorage(string rootPath) : this(rootPath,
         OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst() ? "/" : null) { }
 
-    internal LocalStorage(string rootPath, string? macRoot, string[]? firmlinks = null)
+    internal LocalStorage(string rootPath, string? macRoot, string[]? firmlinks = null,
+        LinuxVolumeLayout? linuxLayout = null)
     {
         root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));
+        this.linuxLayout = linuxLayout;
         // SE 12-24-26 Read the system map on the first scan worker, never on the UI thread.
         if (macRoot != null && (root == macRoot || root == Path.Combine(macRoot, "System")))
             macLayout = new(() => new MacVolumeLayout(macRoot, root, firmlinks));
@@ -25,7 +28,16 @@ public sealed class LocalStorage : IStorage
 
     public StorageItem Root => new(root, null, true);
 
-    internal NtfsScan? StartNtfsScan() => macLayout == null ? NtfsScan.ForVolume(this, root) : null;
+    // SE 12-24-26 Snapshot mounted paths once per scan, including refresh, off the UI thread.
+    internal LocalStorage ForScan()
+    {
+        if (linuxLayout == null && macLayout == null && OperatingSystem.IsLinux() && !OperatingSystem.IsAndroid())
+            return new LocalStorage(root, null, linuxLayout: LinuxVolumeLayout.Read());
+        return this;
+    }
+
+    internal NtfsScan? StartNtfsScan() =>
+        macLayout == null && linuxLayout == null ? NtfsScan.ForVolume(this, root) : null;
 
     internal static string CheckDirectory(StorageItem folder, bool ignoreCloud)
     {
@@ -39,11 +51,14 @@ public sealed class LocalStorage : IStorage
 
     public IEnumerable<StorageItem?> Read(StorageItem folder, bool ignoreCloud, CancellationToken token)
     {
+        if (folder.Parent == null) linuxLayout?.CheckRoot(root);
         string path = CheckDirectory(folder, ignoreCloud);
         var excludedFolders = macLayout?.Value.ExcludedChildren(path);
+        var mounts = linuxLayout?.ExcludedChildren(path);
         // SE 12-22-26 Check the entry before allocating a name for it, including excluded links.
         return new FileSystemEnumerable<StorageItem?>(path, (ref FileSystemEntry entry) =>
         {
+            if (mounts != null && mounts.GetAlternateLookup<ReadOnlySpan<char>>().Contains(entry.FileName)) return null;
             var flags = entry.Attributes;
             if (Exclude(entry.FileName, flags, ignoreCloud)) return null;
             bool directory = entry.IsDirectory;

@@ -12,6 +12,7 @@ public static class StorageScanner
     private static async Task<StorageItem> ScanTreeAsync(IStorage storage, bool ignoreCloud,
         IProgress<ScanProgress>? progress, CancellationToken token)
     {
+        if (storage is LocalStorage local) storage = local.ForScan();
         var root = storage.Root;
         var links = (storage as LocalStorage)?.StartNtfsScan();
         var directories = new List<StorageItem> { root };
