@@ -32,7 +32,16 @@ To find large files, choose **All drives** or **Choose folder**, scan the locati
   </tr>
 </table>
 
-Select a screenshot to see it at full size. The screenshots show Windows 11, macOS and iPhone running v1.0.9 and Android running v1.0.7.
+<details open>
+<summary>Ubuntu Linux · ARM64</summary>
+
+<p align="center">
+  <a href="docs/screenshots/ubuntu-home.png"><img src="docs/screenshots/ubuntu-home.png" width="420" alt="DarkMatter Atlas v1.0.12 on Ubuntu ARM64 with the root folder selected, cloud storage excluded and options to scan or browse drives"></a>
+</p>
+
+</details>
+
+Select a screenshot to see it at full size. The screenshots show Windows 11, macOS and iPhone running v1.0.9, Android running v1.0.7 and Ubuntu ARM64 running v1.0.12.
 
 <details>
 <summary>macOS · Compare folders in a full drive scan</summary>
