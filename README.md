@@ -1,0 +1,85 @@
+<img src="src/DarkMatterAtlas/Resources/AppIcon/appicon.png" width="96" alt="DarkMatter Atlas icon">
+
+# DarkMatter Atlas
+
+Find the files and folders taking up space on **Windows, macOS, Android, iPhone and Linux**. Choose a folder or use **All drives** for a drive. Scans stay on your device.
+
+Atlas uses **async C# and .NET 11 MAUI** to keep the interface responsive while it measures folders. The scanner reads file metadata and keeps the results in memory so you can drill down, switch charts and filter without rescanning. **Avalonia** powers the experimental Linux desktop target and the alternative macOS desktop build. Mobile scans cover the folders you grant access to.
+
+To find large files, choose **All drives** or **Choose folder**, scan the location, then select **Top 100**. Choose **File types** to narrow the list to videos, archives or other categories.
+
+## Explore
+
+**All drives** lists used, free and total space without scanning files. Use the checkboxes to compare combined capacity, **Refresh** to recheck available space, or **Scan** on an individual drive. All measurable drives start selected. The cloud filter hides mapped network drives by default. Folder shortcuts are excluded from totals.
+
+The free-space bar reports how much space you can use on the selected volume. Refresh after clearing files to see the updated value. File filters change the folder chart only. Some storage providers cannot report capacity. Select the version badge for platform and technology details.
+
+- **Scan** starts a new scan of the selected location. On Windows, type or paste a drive, folder or UNC share into the combo box, or choose a recent location. Press Enter or click Scan. Turn off **Ignore cloud storage** for network shares.
+- Atlas remembers the last 10 distinct scan roots on this device. A successful repeat scan moves its location to the top. Cancelling, encountering a failed scan or browsing subfolders leaves the order unchanged. Starting Atlas does not rescan saved locations. If mobile folder access expires, use **Choose folder** again.
+- **Contents** compares immediate children. Each folder includes its descendants.
+- **Files** ranks individual files from all levels. **Folders** compares immediate subfolders.
+- **Top 100** shows the largest 100 files on the scanned drive or in the current folder, including subfolders. Each row shows its rank, size and path. The list shows their combined size, while the chart covers the whole selection. Change file types or hidden visibility to rank matching files without rescanning.
+- **Show hidden** starts on. Atlas includes dotfiles, dot folders and entries marked hidden by the filesystem. Turn it off to exclude hidden entries and their descendants. The app can only show items the system or storage provider makes available.
+- Open **File types** after scanning to see counts and sizes for each category. Select one or more types, enter extensions such as `.zip, .bak, tar.gz`, or combine both. **Apply filters** includes any match once, ignoring case. Types are based on file names. **Clear** resets the types and keeps the hidden setting.
+- Filters update the list, folder totals and charts from the same scan. **Matching size** shows the selected files’ total alongside the full scanned size. A folder marked **Filtered** has contents outside the selection. Use **••• → Show all types and hidden items** before changing that whole folder.
+- The chart shows up to five items from the current page. Other includes remaining matching bytes in the current folder, including direct files in the Folders view. The donut center is the largest displayed item’s share.
+- Select a folder to drill down. Up returns to its parent. Refresh repeats the scan from the original root.
+- **Ignore cloud storage** starts on. It filters known sync-folder names, offline/recall flags and Windows network drives and UNC paths. Turn it off before selecting a network share. Provider detection is best effort. Links, Windows reparse points and junctions are always skipped, including some hydrated cloud items. Skipped data is excluded from totals.
+- The total is the sum of file lengths in binary units. Hard links count once per name. Sparse, compressed and shared data can occupy different physical space.
+
+## Open a folder or file
+
+Use the button beside the current folder or choose **•••** on a result. Opening an item in another app leaves the scan and scroll position intact. Selecting a folder name still navigates inside Atlas.
+
+| Platform | Folder | File |
+| --- | --- | --- |
+| Windows | Open in Explorer | Open, Open with… or Show in Explorer |
+| Mac Catalyst | Open in Finder | Open, Open with… or Open containing folder |
+| macOS desktop (experimental) | Open in Finder | Open with the default app or open the containing folder |
+| Android | Open in file manager for supported document providers | Open or Open with… using a temporary read grant |
+| iPhone | Browse in Files using the system browser | Open with… using the system document menu |
+| Linux (experimental) | Open in file manager | Open with the desktop default or open the containing folder |
+
+Available apps and folder access depend on the operating system and document provider. Opening a file can launch another application. Choose files you trust.
+
+## Change an item
+
+Open **•••**. Operations that change storage ask for confirmation. Try a disposable folder first.
+
+| Action | Result |
+| --- | --- |
+| Move | Choose a destination. Existing names are protected. Cross-volume directory moves and cross-provider moves may be refused. |
+| Compress .7z | Write a sibling archive and leave the original intact. |
+| Move to Trash | Move into a sibling directory named `.Atlas Trash`. This does not free space. |
+| Compress to Trash | Create `.Atlas Trash/<name>.atlas.7z`, compare decoded contents to the source and remove the original only if the archive is smaller and passes verification. Needs temporary free space. |
+| Restore | Open `.Atlas Trash` from its parent, then choose Restore on an item. Existing names are never overwritten. A compressed archive is removed after successful extraction. |
+| Delete permanently | Remove the selection. No undo. |
+
+Trash is app-managed and does not expire. It stays within the selected storage, so synced locations may propagate changes. Keep an independent backup. Compressed trash preserves names, ordinary file contents and empty folders. It does not preserve permissions, filesystem-specific metadata, alternate streams, extended attributes or timestamps. Use ordinary Trash if those matter. Avoid acting on files that other processes are editing. Filesystem operations are not atomic across an entire tree. If removal is interrupted, check both the source and the retained archive before retrying.
+
+## Build locally
+
+Open `DarkMatterAtlas.slnx` in Visual Studio with .NET 11 and the MAUI workloads. The Windows project runs unpackaged.
+
+```powershell
+dotnet restore DarkMatterAtlas.slnx
+dotnet test tests/DarkMatterAtlas.Tests
+dotnet build src/DarkMatterAtlas -f net11.0-windows10.0.19041.0
+dotnet build src/DarkMatterAtlas -f net11.0-android -p:RuntimeIdentifier=android-arm64
+```
+
+On a Mac with the matching Apple workloads and Xcode, build `net11.0-ios` and `net11.0-maccatalyst`. Windows can opt into Apple reference compilation with `-p:AtlasApple=true` during restore and compilation. This does not sign, package or run Apple apps.
+
+For a self-contained Apple silicon test build using the Avalonia desktop host, run `dotnet publish src/DarkMatterAtlas -p:AtlasDesktop=true -f net11.0 -c Release -r osx-arm64 --self-contained true`. This produces a directory of Mac binaries under `bin/Release/net11.0/osx-arm64/publish` in the app project. On macOS 14 or later, run `./DarkMatterAtlas` from that directory. Creating a Finder app bundle and notarizing it are separate steps.
+
+On a Linux desktop with the .NET 11 SDK and MAUI build tools, run `dotnet run --project src/DarkMatterAtlas -f net11.0`. This experimental target uses the Avalonia MAUI desktop release candidate and calls `xdg-open` for external apps. To cross-build the desktop target on Windows, use `dotnet build src/DarkMatterAtlas -f net11.0 -p:AtlasLinux=true`. The Avalonia packages are scoped to the desktop target.
+
+Android uses the system directory picker and storage provider rights. Provider views support ordinary trash and moves where supported, deletion and archive export. Compressed trash requires a filesystem path and is unavailable for Android document trees. Apple platforms use security-scoped folder access. Mobile systems limit which folders can be selected. The app never requests unrestricted device storage.
+
+## Layout
+
+- `src/DarkMatterAtlas.Core` contains the directory queue, hierarchy, filtering, file actions and 7z verification using SharpCompress.
+- `src/DarkMatterAtlas` contains the MAUI page, controller, platform pickers and resources.
+- `tests/DarkMatterAtlas.Tests` creates disposable trees and validates scan and recovery behavior. On Windows it also checks compatibility with the system tar reader.
+
+© 2026 Scott Emick. See [Third-party notices](THIRD-PARTY-NOTICES.txt) for the bundled Open Sans fonts.

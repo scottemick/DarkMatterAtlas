@@ -1,0 +1,23 @@
+# Build outputs
+bin/
+obj/
+
+# User-specific files
+.vs/
+*.user
+*.suo
+
+# Local design studies, signing material and developer settings
+/design/
+*.p12
+*.pfx
+*.mobileprovision
+*.keystore
+*.jks
+*.key
+*.pem
+.env
+.env.*
+
+# OS-generated files
+.DS_Store

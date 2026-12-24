@@ -1,0 +1,93 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFrameworks>net11.0-android</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx')) or '$(AtlasApple)' == 'true'">$(TargetFrameworks);net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('linux'))">net11.0</TargetFrameworks>
+		<TargetFrameworks Condition="'$(AtlasLinux)' == 'true' and !$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net11.0</TargetFrameworks>
+		<!-- SE 12-22-26 Allow a self-contained Avalonia desktop publish without Apple build tools. -->
+		<TargetFrameworks Condition="'$(AtlasDesktop)' == 'true'">net11.0</TargetFrameworks>
+		<!-- SE 12-22-26 Allow device testing on a Mac with only the iOS workload installed. -->
+		<TargetFrameworks Condition="'$(AtlasPhone)' == 'true'">net11.0-ios</TargetFrameworks>
+
+		<!-- Note for MacCatalyst:
+		The default runtime is maccatalyst-x64, except in Release config, in which case the default is maccatalyst-x64;maccatalyst-arm64.
+		When specifying both architectures, use the plural <RuntimeIdentifiers> instead of the singular <RuntimeIdentifier>.
+		The Mac App Store will NOT accept apps with ONLY maccatalyst-arm64 indicated;
+		either BOTH runtimes must be indicated or ONLY macatalyst-x64. -->
+		<!-- For example: <RuntimeIdentifiers>maccatalyst-x64;maccatalyst-arm64</RuntimeIdentifiers> -->
+
+		<OutputType>Exe</OutputType>
+		<RootNamespace>DarkMatterAtlas</RootNamespace>
+		<UseMaui>true</UseMaui>
+		<SingleProject>true</SingleProject>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+
+
+
+		<!-- Display name -->
+		<ApplicationTitle>DarkMatter Atlas</ApplicationTitle>
+		<Product>$(ApplicationTitle)</Product>
+		<Authors>Scott Emick</Authors>
+		<Company>$(Authors)</Company>
+		<Copyright>© 2026 $(Authors)</Copyright>
+
+		<!-- App Identifier -->
+		<ApplicationId>com.scottemick.darkmatteratlas</ApplicationId>
+
+		<!-- SE 12-22-26 Use the same release number for the app header and platform packages. -->
+		<ApplicationDisplayVersion>1.0.5</ApplicationDisplayVersion>
+		<ApplicationVersion>6</ApplicationVersion>
+		<Version>$(ApplicationDisplayVersion)</Version>
+		<FileVersion>$(ApplicationDisplayVersion).$(ApplicationVersion)</FileVersion>
+
+		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
+		<WindowsPackageType>None</WindowsPackageType>
+
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+		<DefineConstants>$(DefineConstants);ATLAS_DESKTOP</DefineConstants>
+		<AvaloniaControlsMauiGenerateBootstrap>true</AvaloniaControlsMauiGenerateBootstrap>
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+		<PackageReference Include="Avalonia.Controls.Maui" Version="11.0.0-rc.3.26301.1434" />
+		<PackageReference Include="Avalonia.Controls.Maui.Desktop" Version="11.0.0-rc.3.26301.1434" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- App Icon -->
+		<MauiIcon Include="Resources\AppIcon\appicon.png" Resize="true" BaseSize="1024,1024" />
+
+		<!-- Splash Screen -->
+		<MauiSplashScreen Include="Resources\Splash\atlas.png" Resize="true" Color="#0A1020" BaseSize="184,184" />
+
+		<!-- Images -->
+		<MauiImage Include="Resources\Images\*" />
+		<MauiImage Update="Resources\Images\atlasmark.png" Resize="true" BaseSize="256,256" />
+
+		<!-- Custom Fonts -->
+		<MauiFont Include="Resources\Fonts\*" />
+
+		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
+		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\DarkMatterAtlas.Core\DarkMatterAtlas.Core.csproj" />
+	</ItemGroup>
+
+</Project>
