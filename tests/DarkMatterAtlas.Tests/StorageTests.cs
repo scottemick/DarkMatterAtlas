@@ -19,6 +19,76 @@ public sealed class StorageTests : IDisposable
     private Task<StorageItem> Scan(bool ignoreCloud = true) =>
         StorageScanner.ScanAsync(new LocalStorage(root), ignoreCloud);
 
+    // SE 12-24-26 Model both paths on a temporary volume so the Mac regressions also run on Windows.
+    private const string Data = "System/Volumes/Data";
+    private static readonly string[] Firmlinks = ["/Users\tUsers", "/Applications\tApplications",
+        "/System/Library/Caches\tSystem/Library/Caches", "/Volumes\tVolumes", "/usr/local\tusr/local"];
+
+    private Task<StorageItem> ScanMac(string folder = "", bool ignoreCloud = true) =>
+        StorageScanner.ScanAsync(new LocalStorage(Path.Combine(root, folder), root, Firmlinks), ignoreCloud);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MacRootRanksCanonicalFilesOnceAndKeepsUniqueData(bool ignoreCloud)
+    {
+        foreach (var prefix in new[] { "", Data + "/" })
+        {
+            Add(prefix + "Users/Shared/large.mov", 900);
+            Add(prefix + "Applications/tool", 70);
+            Add(prefix + "System/Library/Caches/entry", 20);
+            Add(prefix + "usr/local/bin/item", 10);
+        }
+        Add(Data + "/.unique/store", 8);
+        Add(Data + "/Users-old/large.mov", 900);
+        var result = await ScanMac(ignoreCloud: ignoreCloud);
+        Assert.Equal(1908, result.Bytes);
+        Assert.Equal(6, result.Files);
+        Assert.Equal(4, result.Skipped);
+        var users = result.Children.Single(x => x.Name == "Users");
+        Assert.Equal(900, users.Bytes);
+        var system = result.Children.Single(x => x.Name == "System");
+        Assert.Throws<IOException>(() => FileActions.RequireComplete(system));
+        foreach (var view in Enum.GetValues<Listing>())
+        {
+            var report = FolderReport.Build(result, view, FileFilter.All, true);
+            Assert.Equal(1908, report.Total.Bytes);
+            Assert.Equal(6, report.Total.Files);
+            Assert.Equal(1800, report.ForType(FileKind.Video).Bytes);
+        }
+        var top = FolderReport.Build(result, Listing.Top100, new FileFilter([], ".mov"), false);
+        Assert.Equal(2, top.Items.Count);
+        Assert.Contains(top.Items, f => f.Path == Path.Combine(users.Path, "Shared", "large.mov"));
+        Assert.Equal(1800, top.Total.Bytes);
+    }
+
+    [Fact]
+    public async Task MacDirectScansOnlyPruneWhenBothRoutesAreInScope()
+    {
+        Add("Users/file", 12);
+        Add(Data + "/Users/file", 12);
+        Add("System/Library/Caches/item", 5);
+        Add(Data + "/System/Library/Caches/item", 5);
+        Add(Data + "/Applications/only-on-data", 7);
+        Assert.Equal(24, (await ScanMac()).Bytes);
+        Assert.Equal(24, (await ScanMac("System")).Bytes);
+        Assert.Equal(24, (await ScanMac(Data)).Bytes);
+        Assert.Equal(12, (await ScanMac(Data + "/Users")).Bytes);
+        Assert.Equal(12, (await ScanMac("Users")).Bytes);
+        Assert.Equal(41, (await Scan()).Bytes);
+    }
+
+    [Fact]
+    public async Task MacMountedDrivesAreSeparateFromTheStartupDisk()
+    {
+        Add("Volumes/External/movie", 1100);
+        Add(Data + "/Volumes/External/movie", 1100);
+        Add("Projects/Volumes/movie", 12);
+        Assert.Equal(12, (await ScanMac()).Bytes);
+        Assert.Equal(1100, (await ScanMac("Volumes/External")).Bytes);
+        Assert.Equal(1100, (await ScanMac(Data + "/Volumes")).Bytes);
+    }
+
     [Fact]
     public async Task TotalsMatchAcrossConcurrentDirectories()
     {
@@ -43,6 +113,51 @@ public sealed class StorageTests : IDisposable
         Assert.Equal(1, result.Skipped);
         Assert.Throws<IOException>(() => FileActions.Delete(result.Children.Single(), true));
         Assert.Equal(110, (await Scan(false)).Bytes);
+    }
+
+    [Fact]
+    public async Task RootInsideCloudFolderReportsTheFilterAndHonorsOptOut()
+    {
+        var folder = Path.GetDirectoryName(Add("OneDrive/local/report.txt", 42))!;
+        var storage = new LocalStorage(folder);
+        var error = await Assert.ThrowsAsync<IOException>(() => StorageScanner.ScanAsync(storage, true));
+        Assert.Contains("Ignore cloud storage", error.Message);
+        Assert.DoesNotContain("linked", error.Message);
+        Assert.Equal(42, (await StorageScanner.ScanAsync(storage, false)).Bytes);
+    }
+
+    [Fact]
+    public void AppleSystemLinkIsOutsideTheValidatedMobilePath()
+    {
+        var chain = new[] { "/var/mobile/Containers/Data/Application/ABC/Library",
+            "/var/mobile/Containers/Data/Application/ABC", "/var/mobile/Containers/Data/Application",
+            "/var/mobile/Containers/Data", "/var/mobile/Containers", "/var/mobile", "/var", "/" };
+        Assert.Equal("/var/mobile", chain.First(path => LocalStorage.IsIosStorageBoundary(path, true)));
+        Assert.DoesNotContain(chain, path => LocalStorage.IsIosStorageBoundary(path, false));
+        Assert.True(LocalStorage.IsIosStorageBoundary("/private/var/mobile", true));
+        Assert.False(LocalStorage.IsIosStorageBoundary("/var/mobile-backup", true));
+        Assert.False(LocalStorage.IsIosStorageBoundary("/var/mobile/Documents/var/mobile", true));
+        Assert.False(LocalStorage.IsIosStorageBoundary("/var", true));
+    }
+
+    [Fact]
+    public async Task LinkedFoldersAreSkippedEvenWhenCloudFilteringIsOff()
+    {
+        var folder = Path.GetDirectoryName(Add("ordinary/report.txt", 42))!;
+        var link = Path.Combine(root, "alias");
+        try { Directory.CreateSymbolicLink(link, folder); }
+        catch (UnauthorizedAccessException) when (OperatingSystem.IsWindows()) { return; }
+        try
+        {
+            var result = await Scan(false);
+            Assert.Equal(42, result.Bytes);
+            Assert.Equal(1, result.Skipped);
+            var error = await Assert.ThrowsAsync<IOException>(() =>
+                StorageScanner.ScanAsync(new LocalStorage(link), false));
+            Assert.Contains("linked", error.Message);
+            Assert.DoesNotContain("cloud", error.Message);
+        }
+        finally { Directory.Delete(link); }
     }
 
     [Fact]

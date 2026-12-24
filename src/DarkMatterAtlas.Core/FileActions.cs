@@ -9,6 +9,8 @@ public static class FileActions
     public static void RequireComplete(StorageItem item)
     {
         if (item.Parent is null) throw new IOException("The scan root cannot be changed.");
+        if (item.ExtraLinks > 0)
+            throw new IOException("This folder contains hard links counted elsewhere. Choose an individual file or scan the folder directly.");
         if (item.Skipped > 0) throw new IOException("This folder contains skipped items. Choose a fully scanned item.");
     }
 

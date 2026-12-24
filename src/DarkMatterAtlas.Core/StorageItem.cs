@@ -13,6 +13,8 @@ public sealed class StorageItem(string name, StorageItem? parent, bool isFolder,
     public int Files { get; internal set; } = isFolder ? 0 : 1;
     public int Folders { get; internal set; }
     public int Skipped { get; internal set; }
+    public int ExtraLinks { get; internal set; }
+    public bool HasOtherNames { get; internal set; }
     internal List<StorageItem>? Entries { get; set; }
     public IReadOnlyList<StorageItem> Children => Entries ?? (IReadOnlyList<StorageItem>)Array.Empty<StorageItem>();
 
@@ -47,6 +49,7 @@ public sealed class StorageItem(string name, StorageItem? parent, bool isFolder,
         Files += child.Files;
         Folders += child.Folders + (child.IsFolder ? 1 : 0);
         Skipped += child.Skipped;
+        ExtraLinks += child.ExtraLinks;
     }
 }
 

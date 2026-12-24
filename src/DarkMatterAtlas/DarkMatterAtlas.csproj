@@ -38,8 +38,8 @@
 		<ApplicationId>com.scottemick.darkmatteratlas</ApplicationId>
 
 		<!-- SE 12-22-26 Use the same release number for the app header and platform packages. -->
-		<ApplicationDisplayVersion>1.0.5</ApplicationDisplayVersion>
-		<ApplicationVersion>6</ApplicationVersion>
+		<ApplicationDisplayVersion>1.0.12</ApplicationDisplayVersion>
+		<ApplicationVersion>13</ApplicationVersion>
 		<Version>$(ApplicationDisplayVersion)</Version>
 		<FileVersion>$(ApplicationDisplayVersion).$(ApplicationVersion)</FileVersion>
 

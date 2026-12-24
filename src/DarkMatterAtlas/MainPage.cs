@@ -84,7 +84,9 @@ public sealed partial class MainPage : ContentPage
         identity.Add(Text(App.Copyright, 12, Muted));
         var version = Button($"v{App.Release}", () => DisplayAlertAsync("DarkMatter Atlas",
             $"Version {App.Release}   ·   {App.Copyright}\n\n{App.Technology}\n\n{App.Platforms}\n\n" +
-            "Avalonia powers the desktop build for macOS and experimental Linux support. On phones, choose a folder to grant access.", "Close"));
+            "Avalonia powers the desktop build for macOS and experimental Linux support. " +
+            (OperatingSystem.IsAndroidVersionAtLeast(30) ? "Scan phone storage for shared files or choose just one folder." :
+                "On phones, choose a folder to grant access."), "Close"));
         version.BackgroundColor = Color.FromArgb("#102B34");
         version.TextColor = Mint;
         version.BorderColor = Color.FromArgb("#24535B");
@@ -112,8 +114,14 @@ public sealed partial class MainPage : ContentPage
         copy.Add(Eyebrow("STORAGE EXPLORER"));
         copy.Add(Text("Map your" + (wide ? "\n" : " ") + "disk space.", wide ? 52 : 32, White, true));
         copy.Add(Text("Find the biggest files and folders. See what’s worth moving, compressing or clearing.", 16, Muted));
-        copy.Add(LocationBar(state));
-        copy.Add(Controls(Button("Choose folder", actions.PickAsync), Button("All drives", actions.DrivesAsync)));
+        if (!MobileStorage || state.RecentPaths is { Length: > 0 }) copy.Add(LocationBar(state));
+#if ANDROID
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            copy.Add(Button("Scan phone storage", actions.ScanPhoneAsync, true));
+#elif IOS
+        copy.Add(PhotosButton());
+#endif
+        copy.Add(Controls(Button("Choose folder", actions.PickAsync, OperatingSystem.IsAndroid() && !OperatingSystem.IsAndroidVersionAtLeast(30)), StorageButton()));
         copy.Add(CloudSwitch(state));
         var art = new Grid { HeightRequest = wide ? 410 : 195 };
         art.Add(new GraphicsView { Drawable = new Orbit() });
@@ -127,7 +135,7 @@ public sealed partial class MainPage : ContentPage
     private void DashboardView(Dashboard s)
     {
         body.Add(LocationBar(s));
-        var tools = Controls(Button("Choose folder", actions.PickAsync), Button("All drives", actions.DrivesAsync),
+        var tools = Controls(Button("Choose folder", actions.PickAsync), StorageButton(),
             Button("Up", actions.UpAsync, enabled: s.CanGoUp), Button("Refresh", actions.RefreshAsync));
         body.Add(wide ? Columns(tools, CloudSwitch(s)) : new VerticalStackLayout { Children = { tools, CloudSwitch(s) } });
         var path = Text(s.Path!, wide ? 23 : 17, White, true);
@@ -142,8 +150,11 @@ public sealed partial class MainPage : ContentPage
         body.Add(Text($"{s.Files:N0} files    /    {s.Folders:N0} folders    /    {s.Skipped:N0} skipped     ·     {s.Status}", 13, Muted));
         var chart = new VerticalStackLayout { Spacing = 14 };
         bool filtered = s.Filter?.Active == true || !s.ShowHidden;
-        chart.Add(Eyebrow(filtered ? "MATCHING SIZE" : "FOLDER SIZE"));
+        bool macDrive = (OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst()) && s.Path == "/";
+        chart.Add(Eyebrow(filtered ? "MATCHING SIZE" : macDrive ? "SCANNED FILE SIZES" : "FOLDER SIZE"));
         chart.Add(Text(Size(s.Bytes), 36, White, true));
+        if (macDrive && s.Space is { } drive)
+            chart.Add(Text($"{Size(drive.Used)} used on disk  ·  File sizes can differ from disk usage.", 13, Muted));
         if (filtered) chart.Add(Text($"of {Size(s.FullBytes)} in this folder", 13, Muted));
         chart.Add(Controls(Button("Donut", () => ChartAsync(true), donut), Button("Bars", () => ChartAsync(false), !donut)));
         var rows = s.Rows.Take(5).ToList();
@@ -203,6 +214,8 @@ public sealed partial class MainPage : ContentPage
         info.Add(name);
         string kind = row.IsFolder ? "Folder" : FileFilter.Label(FileFilter.Classify(row.Name));
         if (row.Hidden) kind += "   ·   Hidden";
+        if (row.HasOtherNames) kind += "   ·   Hard linked";
+        if (row.ExtraLinks > 0) kind += $"   ·   {row.ExtraLinks:N0} extra hard link{(row.ExtraLinks == 1 ? "" : "s")}";
         if (row.Partial) kind += "   ·   Filtered";
         info.Add(Text($"{kind}   ·   {Size(row.Bytes)}" + (row.Skipped > 0 ? $"   ·   {row.Skipped} skipped" : ""), 12, Mint));
         if (state.Listing is Listing.Files or Listing.Top100)

@@ -13,6 +13,7 @@ public static class StorageScanner
         IProgress<ScanProgress>? progress, CancellationToken token)
     {
         var root = storage.Root;
+        var links = (storage as LocalStorage)?.StartNtfsScan();
         var directories = new List<StorageItem> { root };
         var work = Channel.CreateUnbounded<StorageItem>();
         int pending = 1, files = 0, skipped = 0;
@@ -32,7 +33,10 @@ public static class StorageScanner
                     token.ThrowIfCancellationRequested();
                     try
                     {
-                        foreach (var item in storage.Read(folder, ignoreCloud, token))
+                        var entries = links == null
+                            ? storage.Read(folder, ignoreCloud, token).Select(item => (item, 0L))
+                            : links.Read(folder, ignoreCloud, token);
+                        foreach (var (item, id) in entries)
                         {
                             token.ThrowIfCancellationRequested();
                             if (progress != null && ++visited == 128)
@@ -67,6 +71,7 @@ public static class StorageScanner
                             else
                             {
                                 folder.AddTotals(item);
+                                if (id != 0 && links!.AlreadyCounted(id, item)) continue;
                                 localFiles++;
                                 localBytes += item.Bytes;
                             }
@@ -89,6 +94,7 @@ public static class StorageScanner
 
         int workers = Math.Clamp(Environment.ProcessorCount, 2, 6);
         await Task.WhenAll(Enumerable.Range(0, workers).Select(_ => Task.Run(Worker, token)));
+        links?.RemoveExtraNames(token);
         // SE 12-21-26 Parents were queued first. Sum descendants in reverse without recursion or locks.
         for (int i = directories.Count - 1; i > 0; i--)
         {

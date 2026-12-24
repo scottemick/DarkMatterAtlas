@@ -69,6 +69,17 @@ internal sealed class FolderAccess(IStorage storage, Action? release = null, Fun
     }
 
 #if ANDROID
+    // SE 12-24-26 Resolve the primary volume for this Android user, never a hard-coded /sdcard alias.
+    public static string PhoneRoot()
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(30))
+            throw new PlatformNotSupportedException("Choose a folder on this version of Android.");
+        var manager = Android.App.Application.Context.GetSystemService(Android.Content.Context.StorageService)
+            as Android.OS.Storage.StorageManager;
+        return manager?.PrimaryStorageVolume?.Directory?.AbsolutePath
+            ?? throw new IOException("Shared phone storage is unavailable. Choose a folder instead.");
+    }
+
     private const Android.Content.ActivityFlags Grants =
         Android.Content.ActivityFlags.GrantReadUriPermission | Android.Content.ActivityFlags.GrantWriteUriPermission;
 #elif IOS || MACCATALYST

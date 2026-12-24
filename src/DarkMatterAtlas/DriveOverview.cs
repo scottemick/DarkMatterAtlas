@@ -4,9 +4,49 @@ namespace DarkMatterAtlas;
 
 public sealed partial class MainPage
 {
+    internal static bool MobileStorage => OperatingSystem.IsAndroid() ||
+        (OperatingSystem.IsIOS() && !OperatingSystem.IsMacCatalyst());
+    private Button StorageButton() => Button(MobileStorage ? "Storage" : "All drives", actions.DrivesAsync);
+
+    // SE 12-24-26 Android reports volume capacity separately from permission to scan a folder.
+    private void MobileOverview(Dashboard state, IReadOnlyList<DriveRow> entries)
+    {
+        body.Add(Text("Storage", 27, White, true));
+        body.Add(Controls(Button("Back", actions.CloseDrivesAsync), Button("Refresh", actions.DrivesAsync)));
+        var app = entries.FirstOrDefault(x => x.Shortcut);
+        var panel = new VerticalStackLayout { Spacing = 14 };
+        panel.Add(Eyebrow("INTERNAL STORAGE"));
+        if (app?.Space is { } space) panel.Add(DriveUsage(space));
+        else panel.Add(Text("Capacity unavailable", 14, Muted));
+#if ANDROID
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            panel.Add(Button("Scan phone storage", actions.ScanPhoneAsync, true));
+            panel.Add(Text("Scan shared folders, including photos, documents and downloads. Android protects system files and other apps’ private data.", 14, Muted));
+        }
+#elif IOS
+        panel.Add(PhotosButton());
+        panel.Add(Text("Choose a folder under On My iPhone in Files. Atlas can scan that folder and its subfolders.", 14, White));
+#endif
+        panel.Add(Button("Choose folder to scan", actions.PickAsync, !OperatingSystem.IsAndroidVersionAtLeast(30)));
+        panel.Add(CloudSwitch(state));
+        body.Add(Card(panel, 16));
+        if (app != null)
+        {
+            body.Add(Eyebrow("APP STORAGE"));
+            body.Add(Text("Only files kept by DarkMatter Atlas on this phone.", 14, Muted));
+            body.Add(Button("Scan Atlas app storage", () => actions.ScanDriveAsync(app)));
+        }
+    }
+
     // SE 12-24-26 Checkboxes compare volumes without reading files. Scans remain explicit per drive.
     private void DriveOverview(Dashboard state, IReadOnlyList<DriveRow> entries)
     {
+        if (MobileStorage)
+        {
+            MobileOverview(state, entries);
+            return;
+        }
         var volumes = entries.Where(x => !x.Shortcut).ToArray();
         var options = new List<(CheckBox Toggle, VolumeSpace Space)>();
         var rows = new VerticalStackLayout { Spacing = 10 };

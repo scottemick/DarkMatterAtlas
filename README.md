@@ -32,20 +32,37 @@ To find large files, choose **All drives** or **Choose folder**, scan the locati
   </tr>
 </table>
 
-Select a screenshot to see it at full size. These previews show development builds on Windows 11, macOS and iPhone (v1.0.9) and Android (v1.0.7). Features may differ from the source published here.
+Select a screenshot to see it at full size. The screenshots show Windows 11, macOS and iPhone running v1.0.9 and Android running v1.0.7.
 
 <details>
 <summary>macOS · Compare folders in a full drive scan</summary>
 
 <a href="docs/screenshots/macos-contents.png"><img src="docs/screenshots/macos-contents.png" width="100%" alt="Atlas on macOS comparing System, Users, Library and Applications in a donut chart and ranked list"></a>
 
-The bar shows free space on the drive. The chart adds up file sizes by path. On macOS, [`/Users` and `/System/Volumes/Data/Users` can point to the same folder](https://developer.apple.com/forums/thread/815285). Counting both paths can push the total above the physical capacity of the drive.
+This v1.0.9 screenshot predates the Mac scan fix. On macOS, [`/Users` and `/System/Volumes/Data/Users` can point to the same folder](https://developer.apple.com/forums/thread/815285). Earlier scans could count both paths.
 
 </details>
 
 ## Explore
 
-**All drives** lists used, free and total space without scanning files. Use the checkboxes to compare combined capacity, **Refresh** to recheck available space, or **Scan** on an individual drive. All measurable drives start selected. The cloud filter hides mapped network drives by default. Folder shortcuts are excluded from totals.
+On desktop, **All drives** lists used, free and total space without scanning files. Use the checkboxes to compare combined capacity, **Refresh** to recheck available space, or **Scan** on an individual drive. All measurable drives start selected. The cloud filter hides mapped network drives by default. Folder shortcuts are excluded from totals.
+
+On Android, **Storage** shows internal storage usage. Choose how much access to give Atlas.
+
+- **Scan phone storage** on Android 11 or newer scans shared internal storage, including nested folders, photos and downloads. On first use, tap **Open settings**, turn on **All files access** for DarkMatter Atlas and return to the app. Android grants read and write access to shared files. Scans read metadata locally and changes require confirmation. Android still protects other apps’ private files and system areas. You can turn off the permission in Android Settings.
+- **Choose folder** scans just the folder you approve and its subfolders. Open a folder such as DCIM or Documents and confirm **Use this folder**. Android disables that option at the storage root even if All files access is on.
+- **Scan Atlas app storage** covers only Atlas’s private files.
+
+On iPhone, tap **Choose folder**, browse to **On My iPhone** in Files, then select a folder. Atlas scans that folder and its subfolders. **Storage** shows device space separately. **Scan Atlas app storage** measures only the files Atlas keeps in its own Library. iOS does not offer a whole-phone file scan.
+
+### Photos and videos on iPhone
+
+Tap **Scan photos & videos** on the home screen or in **Storage**. Choose selected items or your full library at the iOS prompt. With limited access, use **Manage selected photos** to change the selection. Atlas reads media through PhotoKit. It does not modify your library, upload media or save your photo list in recent scans.
+
+- Compare photo and video totals, switch between **All**, **Photos** and **Videos**, or use **Top 100** to rank measured items within the selected category. Tap a row for a local still preview, dimensions and capture date. Tap **Refresh** to rescan.
+- Sizes refer to original resources. A Live Photo includes its still and paired motion clip in one row. Original and alternate images count together. Edited renditions and thumbnails are excluded.
+- On iOS 27 or later, the first scan uses available size metadata, which may include iCloud originals. Choose **Measure local originals only** to check local availability. Earlier versions use local measurement automatically. Reading local originals can take time, especially for videos. Atlas disables network access for media requests and previews.
+- If an original or a required component cannot be measured, **Largest first** lists it as unavailable after measured items. Unavailable items are excluded from totals and **Top 100**. Original sizes can differ from the space used by optimized copies on the phone.
 
 The free-space bar reports how much space you can use on the selected volume. Refresh after clearing files to see the updated value. File filters change the folder chart only. Some storage providers cannot report capacity. Select the version badge for platform and technology details.
 
@@ -60,7 +77,9 @@ The free-space bar reports how much space you can use on the selected volume. Re
 - The chart shows up to five items from the current page. Other includes remaining matching bytes in the current folder, including direct files in the Folders view. The donut center is the largest displayed item’s share.
 - Select a folder to drill down. Up returns to its parent. Refresh repeats the scan from the original root.
 - **Ignore cloud storage** starts on. It filters known sync-folder names, offline/recall flags and Windows network drives and UNC paths. Turn it off before selecting a network share. Provider detection is best effort. Links, Windows reparse points and junctions are always skipped, including some hydrated cloud items. Skipped data is excluded from totals.
-- The total is the sum of file lengths in binary units. Hard links count once per name. Sparse, compressed and shared data can occupy different physical space.
+- The total is the sum of file lengths in binary units. Sparse, compressed and shared data can occupy different physical space.
+- On local Windows NTFS drives, Atlas counts each file ID once per scan. If several names share an ID, Atlas prefers a visible path, then the shortest path, breaking ties in ordinal order. **Hard linked** marks the name shown in the results. Atlas reports extra names separately from skipped items and protects folders containing excluded names from bulk changes. Scan a folder directly to see its own names. Removing one name will not free the file’s space while other links remain. On other filesystems or when IDs are unavailable, Atlas counts each name separately.
+- Starting in v1.0.11, a Mac startup disk scan (`/`) follows the ordinary paths such as `/Users` and skips their duplicate routes on the Data volume. The skipped count includes these excluded folders. Data-only entries remain visible. Select mounted drives separately under **All drives**. Scanning a folder directly still works through either path. Compare **Scanned file sizes** with **used on disk**, which comes from the filesystem.
 
 ## Open a folder or file
 
@@ -109,7 +128,7 @@ For a self-contained Apple silicon test build using the Avalonia desktop host, r
 
 On a Linux desktop with the .NET 11 SDK and MAUI build tools, run `dotnet run --project src/DarkMatterAtlas -f net11.0`. This experimental target uses the Avalonia MAUI desktop release candidate and calls `xdg-open` for external apps. To cross-build the desktop target on Windows, use `dotnet build src/DarkMatterAtlas -f net11.0 -p:AtlasLinux=true`. The Avalonia packages are scoped to the desktop target.
 
-Android uses the system directory picker and storage provider rights. Provider views support ordinary trash and moves where supported, deletion and archive export. Compressed trash requires a filesystem path and is unavailable for Android document trees. Apple platforms use security-scoped folder access. Mobile systems limit which folders can be selected. The app never requests unrestricted device storage.
+Android uses the system directory picker for single folders and optional `MANAGE_EXTERNAL_STORAGE` access for shared internal storage. Provider views support ordinary trash and moves where supported, deletion and archive export. Compressed trash requires a filesystem path and is unavailable for Android document trees. Apple platforms use security-scoped folder access. Mobile systems limit which folders can be selected.
 
 ## Layout
 

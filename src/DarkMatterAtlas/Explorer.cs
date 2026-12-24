@@ -48,10 +48,14 @@ internal sealed class Explorer : IDashboardActions, IDisposable
         visible.Clear();
         foreach (var item in report.Items.Skip(offset).Take(PageSize))
             visible.Add(new(item.Name, item.Path, item.IsFolder, report.ForItem(item).Bytes, item.Skipped,
-                item.Parent?.Name == FileActions.TrashName, item.IsHidden, !report.IncludesWholeItem(item)), item);
+                item.Parent?.Name == FileActions.TrashName, item.IsHidden, !report.IncludesWholeItem(item),
+                item.HasOtherNames, item.ExtraLinks), item);
+        var summary = current is { ExtraLinks: > 0 }
+            ? $"{status}   ·   {current.ExtraLinks:N0} extra hard link{(current.ExtraLinks == 1 ? "" : "s")} excluded"
+            : status;
         Page.Render(new(current?.Path, current?.Parent != null, listing, drives == null ? ignoreCloud : driveIgnoreCloud,
             report.Total.Bytes, report.Total.Files, report.Total.Folders, current?.Skipped ?? 0,
-            visible.Keys.ToArray(), offset, report.Items.Count, false, false, status, true, access?.Storage is LocalStorage,
+            visible.Keys.ToArray(), offset, report.Items.Count, false, false, summary, true, access?.Storage is LocalStorage,
             recent.Places.Select(x => x.Path).ToArray(), SystemOpener.CanShowFolder(access?.Storage),
             fileFilter, showHidden, report, current?.Bytes ?? 0, space, drives));
     }
@@ -83,10 +87,39 @@ internal sealed class Explorer : IDashboardActions, IDisposable
 
     public void Cancel() => operation?.Cancel();
 
+#if ANDROID
+    public Task ScanPhoneAsync() => RunAsync(async token =>
+    {
+        var storage = new LocalStorage(FolderAccess.PhoneRoot());
+        await ScanAsync(new FolderAccess(storage), drives == null ? ignoreCloud : driveIgnoreCloud, token);
+        drives = null;
+    });
+
+    // SE 12-24-26 Recheck permission for refresh and recent locations as well as the first scan.
+    private async Task CheckPhoneAccessAsync(string path, CancellationToken token)
+    {
+        if (path == FolderAccess.AppDirectory) return;
+        if (!OperatingSystem.IsAndroidVersionAtLeast(30) || path != FolderAccess.PhoneRoot())
+            throw new IOException("Choose this folder again using the Android folder picker.");
+        if (Android.OS.Environment.IsExternalStorageManager) return;
+        if (!await Page.DisplayAlertAsync("Scan phone storage?",
+            "Android’s All files access lets Atlas read and change shared files. Scanning only reads file names, sizes and other metadata on this phone. File changes require confirmation.\n\n" +
+            "Turn on access for DarkMatter Atlas, then go back to start scanning. For access to just one folder, cancel and use Choose folder.",
+            "Open settings", "Cancel")) throw new OperationCanceledException();
+        token.ThrowIfCancellationRequested();
+        if (Platform.CurrentActivity is not MainActivity activity)
+            throw new IOException("Return to Atlas and try again.");
+        if (!await activity.RequestPhoneStorageAsync()) throw new OperationCanceledException();
+    }
+#endif
+
     public Task PickAsync() => RunAsync(async token =>
     {
-        if (await FolderAccess.PickAsync(ignoreCloud) is { } folder)
-            await ScanAsync(folder, ignoreCloud, token);
+        // SE 12-24-26 Keep the storage overview and its filter when the picker is cancelled.
+        bool ignore = drives == null ? ignoreCloud : driveIgnoreCloud;
+        if (await FolderAccess.PickAsync(ignore) is not { } folder) return;
+        await ScanAsync(folder, ignore, token);
+        drives = null;
     });
 
     public Task ScanLocationAsync(string path) => RunAsync(async token =>
@@ -101,7 +134,7 @@ internal sealed class Explorer : IDashboardActions, IDisposable
 
     private Task LoadDrivesAsync(bool ignore) => RunAsync(async token =>
     {
-        Busy("All drives", "Reading available space…");
+        Busy(MainPage.MobileStorage ? "Storage" : "All drives", "Reading available space…");
         var result = await Task.Run(() => FolderAccess.Drives(ignore, token), token).WaitAsync(token);
         token.ThrowIfCancellationRequested();
         driveIgnoreCloud = ignore;
@@ -136,6 +169,11 @@ internal sealed class Explorer : IDashboardActions, IDisposable
         var clock = Stopwatch.StartNew();
         try
         {
+#if ANDROID
+            if (next.Storage is LocalStorage) await CheckPhoneAccessAsync(path, token);
+            token.ThrowIfCancellationRequested();
+            clock.Restart();
+#endif
             Busy(path, "Reading folder sizes…");
             var progress = new Progress<ScanProgress>(p =>
             {
@@ -273,6 +311,8 @@ internal sealed class Explorer : IDashboardActions, IDisposable
             ItemAction.Compress => "Creates a compressed copy beside the original and keeps the original.",
             _ => $"Destination: {destination!.Storage.Root.Path}"
         };
+        if (item.HasOtherNames)
+            detail += "\n\nThis file has other hard links. Removing one name won’t free its space while another link remains.";
         if (!await Page.DisplayAlertAsync(verb + "?", $"{row.Location}\n\n{item.Files:N0} files · {item.Bytes:N0} bytes\n\n{detail}", verb, "Cancel")) return;
 
         Busy(row.Location, verb + "…", action is ItemAction.Compress or ItemAction.CompressToTrash or ItemAction.Restore);

@@ -6,7 +6,7 @@ public enum OpenTarget { DefaultApp, ChooseApp, FileManager }
 public enum ItemAction { Move, Trash, Delete, Compress, CompressToTrash, Restore }
 
 public sealed record UsageRow(string Name, string Location, bool IsFolder, long Bytes, int Skipped, bool InTrash,
-    bool Hidden = false, bool Partial = false);
+    bool Hidden = false, bool Partial = false, bool HasOtherNames = false, int ExtraLinks = 0);
 
 public sealed record DriveRow(string Title, string Path, VolumeSpace? Space, bool Shortcut = false);
 
@@ -22,6 +22,9 @@ public sealed record Dashboard(
 public interface IDashboardActions
 {
     Task PickAsync();
+#if ANDROID
+    Task ScanPhoneAsync();
+#endif
     Task ScanLocationAsync(string path);
     Task DrivesAsync();
     Task CloseDrivesAsync();
