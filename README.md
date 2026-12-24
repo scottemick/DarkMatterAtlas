@@ -8,6 +8,12 @@ Atlas uses **async C# and .NET 11 MAUI** to keep the interface responsive while 
 
 To find large files, choose **All drives** or **Choose folder**, scan the location, then select **Top 100**. Choose **File types** to narrow the list to videos, archives or other categories.
 
+## Downloads
+
+[Linux ARM64 · v1.0.13](https://github.com/scottemick/DarkMatterAtlas/releases/tag/v1.0.13) · [Windows, macOS and Android · v1.0.12](https://github.com/scottemick/DarkMatterAtlas/releases/tag/v1.0.12)
+
+The Linux ARM64 archive includes .NET 11. Extract it on an ARM64 Linux desktop and run `DarkMatterAtlas`. Tested on Ubuntu ARM64.
+
 ## Screenshots
 
 <table>
@@ -32,16 +38,18 @@ To find large files, choose **All drives** or **Choose folder**, scan the locati
   </tr>
 </table>
 
-<details open>
-<summary>Ubuntu Linux · ARM64</summary>
+<table>
+  <tr>
+    <th width="36%">Ubuntu ARM64 · Home</th>
+    <th width="64%">Ubuntu ARM64 · Root scan</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/ubuntu-home.png"><img src="docs/screenshots/ubuntu-home.png" width="100%" alt="DarkMatter Atlas v1.0.12 on Ubuntu ARM64 with the root folder selected and cloud storage excluded"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/ubuntu-scan.png"><img src="docs/screenshots/ubuntu-scan.png" width="100%" alt="Atlas v1.0.13 on Ubuntu showing 12.94 GiB of scanned files, 46.1 GiB free and /usr as the largest folder"></a></td>
+  </tr>
+</table>
 
-<p align="center">
-  <a href="docs/screenshots/ubuntu-home.png"><img src="docs/screenshots/ubuntu-home.png" width="420" alt="DarkMatter Atlas v1.0.12 on Ubuntu ARM64 with the root folder selected, cloud storage excluded and options to scan or browse drives"></a>
-</p>
-
-</details>
-
-Select a screenshot to see it at full size. The screenshots show Windows 11, macOS and iPhone running v1.0.9, Android running v1.0.7 and Ubuntu ARM64 running v1.0.12.
+Select a screenshot to see it at full size. The Ubuntu opening screen shows v1.0.12 and the root scan shows v1.0.13. The Windows 11, macOS and iPhone screenshots show v1.0.9 and Android shows v1.0.7.
 
 <details>
 <summary>macOS · Compare folders in a full drive scan</summary>
