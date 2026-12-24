@@ -34,6 +34,15 @@ To find large files, choose **All drives** or **Choose folder**, scan the locati
 
 Select a screenshot to see it at full size. These previews show development builds on Windows 11, macOS and iPhone (v1.0.9) and Android (v1.0.7). Features may differ from the source published here.
 
+<details>
+<summary>macOS · Compare folders in a full drive scan</summary>
+
+<a href="docs/screenshots/macos-contents.png"><img src="docs/screenshots/macos-contents.png" width="100%" alt="Atlas on macOS comparing System, Users, Library and Applications in a donut chart and ranked list"></a>
+
+The bar shows free space on the drive. The chart adds up file sizes by path. On macOS, [`/Users` and `/System/Volumes/Data/Users` can point to the same folder](https://developer.apple.com/forums/thread/815285). Counting both paths can push the total above the physical capacity of the drive.
+
+</details>
+
 ## Explore
 
 **All drives** lists used, free and total space without scanning files. Use the checkboxes to compare combined capacity, **Refresh** to recheck available space, or **Scan** on an individual drive. All measurable drives start selected. The cloud filter hides mapped network drives by default. Folder shortcuts are excluded from totals.
